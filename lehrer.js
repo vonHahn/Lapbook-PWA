@@ -1,6 +1,6 @@
-/* Lapbook-PWA – Lehreransicht (Etappe 3).
-   Alles bleibt im Speicher dieses Geräts (localStorage). Namen der Schüler:innen
-   stehen nur hier und im JSON-Export – nie in einem QR-Code oder Link. */
+/* Lapbook-PWA – Lehreransicht (Etappe 4).
+   Alles bleibt im Speicher dieses Geräts (localStorage) und im JSON-Export.
+   Echte Namen sind ausdrücklich erwünscht (Entscheidung 20.12.2026). */
 (function () {
   'use strict';
   const C = window.LBCore;
@@ -33,7 +33,8 @@
   }
 
   const lbById = id => S.lapbooks.find(l => l.id === id);
-  const lbName = id => { const l = lbById(id); return l ? (l.name || l.id) : id; };
+  const lbNr = id => 'Lapbook ' + String(id).replace(/^L/, '');
+  const lbName = id => { const l = lbById(id); return l && l.name ? l.name : lbNr(id); };
   const studByT = t => S.students.find(s => s.t === t);
   // Signatur für "Zuteilung noch gültig?"
   const strukturSig = () => JSON.stringify([S.lapbooks.map(l => l.id), S.students.map(s => [s.t, s.lb])]);
@@ -57,7 +58,7 @@
 
   // ---------- Reiter ----------
   const TABS = [
-    ['lapbooks', 'Lapbooks'], ['schueler', 'Schüler:innen'], ['zuteilung', 'Zuteilung & Zettel'],
+    ['anleitung', 'Anleitung'], ['lapbooks', 'Lapbooks'], ['schueler', 'Schüler:innen'], ['zuteilung', 'Zuteilung & Zettel'],
     ['scan', 'Abgaben scannen'], ['lehrkraft', 'Lehrkraft bewertet'], ['auswertung', 'Auswertung'], ['sichern', 'Sichern'],
   ];
   let tab = 'lapbooks';
@@ -68,10 +69,68 @@
       `<button data-t="${id}" class="${id === tab ? 'sel' : ''}">${name}</button>`).join('') + '</div>';
     tabsEl.querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.t));
     if (t !== 'lehrkraft') lkOffen = null;
-    ({ lapbooks: tLapbooks, schueler: tSchueler, zuteilung: tZuteilung, scan: tScan,
+    ({ anleitung: tAnleitung, lapbooks: tLapbooks, schueler: tSchueler, zuteilung: tZuteilung, scan: tScan,
       lehrkraft: tLehrkraft, auswertung: tAuswertung, sichern: tSichern })[t]();
     scrollTo(0, 0);
   }
+  // ---------- Reiter: Anleitung ----------
+  function tAnleitung() {
+    const r = n => `<b>„${n}“</b>`;
+    app.innerHTML = `<h1>Anleitung</h1>
+      <p class="mute">So läuft die Lapbook-Bewertung ab. Die Reiter oben gehen von links nach rechts.</p>
+      <h2>Vorher (am Schreibtisch)</h2>
+      <ol class="card anleitung">
+        <li>Die App über das Symbol auf dem <b>Home-Bildschirm</b> starten, nicht im Safari-Tab (getrennter Speicher).</li>
+        <li><b>Die Gruppen nennen dir vorher ihre 6 Insel-Kriterien</b> (z. B. auf einem Zettel), also die Werte und Normen bzw. Regeln
+          ihrer Insel. Nur so bewerten alle Schüler:innen dieselben Kriterien.</li>
+        <li>${r('Lapbooks')}: Für jede Gruppe den Namen des Lapbooks und diese 6 Kriterien eintragen. Sie müssen <b>vor dem Zettel-Druck</b>
+          drinstehen, weil sie im QR-Code des Zettels stecken. Ein leeres Feld zählt 0 Punkte.</li>
+        <li>${r('Schüler:innen')}: Namen eintragen (einer pro Zeile) und jeweils der eigenen Gruppe zuordnen.</li>
+        <li>${r('Zuteilung & Zettel')}: Zuteilung erzeugen. Jede:r bewertet 3 fremde Lapbooks. Dann die Zettel drucken und ausschneiden.</li>
+        <li>${r('Sichern')}: Einmal exportieren.</li>
+      </ol>
+      <h2>Am Tag des Rundgangs</h2>
+      <ol class="card anleitung">
+        <li>Zettel austeilen. Die Schüler:innen öffnen die Lapbook-App auf ihrem iPad und tippen auf <b>„Kamera öffnen“</b>
+          (oder scannen den Zettel mit der Kamera-App). Die Bewertung öffnet sich fertig eingerichtet.</li>
+        <li>Museumsrundgang: Die Schüler:innen bewerten ihre 3 Lapbooks. <b>Du gehst einfach mit</b> und bewertest gleichzeitig unter
+          ${r('Lehrkraft bewertet')} (dort auch der Bonus).</li>
+        <li>Am Ende zeigt jede:r den Abgabe-Code. Unter ${r('Abgaben scannen')} auf „Kamera öffnen“ tippen und nacheinander scannen.
+          Die Liste zeigt, wer noch fehlt.</li>
+        <li>Danach sofort unter ${r('Sichern')} exportieren.</li>
+      </ol>
+      <h2>Danach</h2>
+      <ol class="card anleitung">
+        <li>${r('Auswertung')}: Punkte, Rechenweg und Note pro Lapbook. Drucken oder als PDF sichern.</li>
+        <li>Rückmeldebögen für die Gruppen drucken.</li>
+        <li>Exportdatei dienstlich ablegen. Safari kann Daten nach einiger Zeit ohne Nutzung löschen.</li>
+      </ol>
+      <h2>So wird gerechnet</h2>
+      <div class="card anleitung">
+        <p><b>Kriterien:</b> Jedes Kriterium bekommt 0, 1 oder 2 Punkte (0 = fehlt / nicht erkennbar, 1 = teilweise / unklar,
+          2 = klar vorhanden, passend, verständlich).</p>
+        <ul>
+          <li>A. Insel: 6 Kriterien der Gruppe, max. 12 Punkte, <b>zählen doppelt</b> → max. 24</li>
+          <li>B. Werbung: Überschrift, Slogan, Appell → max. 6</li>
+          <li>C. Gestaltung: 6 feste Kriterien → max. 12</li>
+        </ul>
+        <p>Zusammen <b>max. 42 Punkte</b>. Die Schüler:innen sehen in ihrer Ansicht die einfachen Rohpunkte (max. 30).</p>
+        <p><b>Schülerwertungen:</b> Jedes Lapbook wird von 12–13 Schüler:innen bewertet, nie von der eigenen Gruppe.
+          Ab 5 Wertungen fallen die <b>höchste und die niedrigste weg</b> (gegen Freundschafts- und Racheausreißer),
+          vom Rest wird der Durchschnitt genommen.</p>
+        <p><b>Gewichtung:</b> 70 % Lehrkraft + 30 % Durchschnitt der Schüler:innen.
+          Gibt es für ein Lapbook gar keine Schülerwertung, zählt die Lehrkraft zu 100 % (die App weist darauf hin).</p>
+        <p><b>Bonus:</b> +1 Punkt für das Dilemma, nach Entscheidung der Lehrkraft. Er wird zum Ergebnis addiert (also bis 43 Punkte, über 100 % möglich).</p>
+        <p><b>Note:</b> Prozent = Punkte ÷ 42, kaufmännisch auf ganze Prozent gerundet (94,5 % → 95 %).
+          1 ab 95 % · 2 ab 80 % · 3 ab 65 % · 4 ab 50 % · 5 ab 25 % · 6 darunter.</p>
+        <p class="mute klein">Unter „Auswertung“ steht für jedes Lapbook der vollständige Rechenweg.</p>
+      </div>
+      <div class="card"><p class="mute klein">Die App läuft ohne Internet, wenn sie einmal mit Internet geöffnet wurde.
+      Das gilt auch für die Schüler-iPads: vor dem Rundgang einmal öffnen.</p>
+      <button class="btn ghost" id="installHilfe">Wie lege ich die App auf den Home-Bildschirm?</button></div>`;
+    $('installHilfe').onclick = () => window.LBPwa.installAnleitung(app, { lehrer: true, weiterText: 'Zurück zur Anleitung', weiter: () => show('anleitung') });
+  }
+
   function exportHinweis() {
     if (!S.students.length) return '';
     const tage = S.exportiert ? (Date.now() - Date.parse(S.exportiert)) / 864e5 : null;
@@ -85,16 +144,17 @@
     app.innerHTML = `<h1>Lapbooks</h1>${exportHinweis()}
       <div class="card"><label class="feld">Durchgang <input id="runde" value="${esc(S.runde)}" maxlength="8"></label>
       <p class="mute klein">Kurzes Kürzel, z. B. „R1“. Steht in Zettel und Abgabe-Code.</p></div>
-      <p class="mute">Lapbook-Namen und Insel-Kriterien stehen später im Zettel-Link. <b>Keine Schülernamen</b> in diese Felder schreiben.
-      Leere Insel-Felder werden den Schüler:innen als „nicht angegeben“ (0 Punkte) gezeigt.</p>
+      <p class="mute">Pro Gruppe ein Lapbook: Namen eintragen und die 6 Insel-Kriterien, die die Gruppe sich überlegt hat.
+      Genau diese Kriterien bewerten die Schüler:innen später. Ein leeres Feld zeigt „nicht angegeben“ und zählt 0 Punkte.</p>
       ${S.lapbooks.map(l => {
         const mitglieder = S.students.filter(s => s.lb === l.id);
         return `<div class="card lbedit" data-id="${l.id}">
-          <div class="row"><b>${l.id}</b>
+          <div class="row"><b class="lbtitel">${lbNr(l.id)}</b>
             <button class="btn ghost klein" data-del="${l.id}">Entfernen</button></div>
-          <label class="feld">Name <input data-f="name" value="${esc(l.name)}" placeholder="z. B. Sonneninsel"></label>
+          <label class="feld">Name des Lapbooks <input data-f="name" value="${esc(l.name)}" placeholder="z. B. Sonneninsel"></label>
+          <p class="feldtitel">Welche 6 Kriterien hat sich die Gruppe für ihre Insel überlegt?</p>
           <div class="insel">${l.k.map((k, i) =>
-            `<label class="feld">Insel ${i + 1} <input data-f="k" data-i="${i}" value="${esc(k)}" placeholder="nicht angegeben"></label>`).join('')}</div>
+            `<label class="feld">Kriterium ${i + 1} <input data-f="k" data-i="${i}" value="${esc(k)}" placeholder="${i ? 'nicht angegeben' : 'z. B. Werte der Inselbewohner'}"></label>`).join('')}</div>
           <p class="mute klein">Gruppe (${mitglieder.length}): ${mitglieder.length ? mitglieder.map(s => esc(s.name || s.t)).join(', ') : '– noch niemand, unter „Schüler:innen“ zuordnen'}</p>
         </div>`;
       }).join('')}
@@ -137,7 +197,7 @@
   function tSchueler() {
     const ohne = S.students.filter(s => !lbById(s.lb)).length;
     app.innerHTML = `<h1>Schüler:innen</h1>${exportHinweis()}
-      <p class="mute">Die Namen bleiben nur auf diesem Gerät. Im QR-Code steht nur die Kennung.</p>
+      <p class="mute">Echte Namen eintragen. Jede:r bekommt automatisch eine Kennung (4 Zeichen) für den Zettel.</p>
       <div class="card">
         <b>Mehrere hinzufügen</b>
         <textarea id="liste" rows="5" placeholder="Ein Name pro Zeile"></textarea>
@@ -219,10 +279,10 @@
         </table></div>
         <h2>Zettel drucken</h2><div class="card">
         ${ohneKrit.length ? `<div class="hinweis">Ohne Insel-Kriterien: ${ohneKrit.map(l => esc(lbName(l.id))).join(', ')}. Erst unter „Lapbooks“ eintragen.</div>` : ''}
-        ${ohneName.length ? `<div class="hinweis">Ohne Namen: ${ohneName.map(l => l.id).join(', ')}. Die Schüler:innen sehen dann nur „${ohneName[0].id}“.</div>` : ''}
+        ${ohneName.length ? `<div class="hinweis">Ohne Namen: ${ohneName.map(l => lbNr(l.id)).join(', ')}. Die Schüler:innen sehen dann nur „${lbNr(ohneName[0].id)}“.</div>` : ''}
         ${zettelAlt ? '<div class="hinweis">Seit dem letzten Druck wurde etwas geändert. Die alten Zettel zeigen den alten Stand – bitte neu drucken.</div>' : ''}
         ${S.gedruckt && !zettelAlt ? `<p class="mute klein">Zuletzt gedruckt: ${new Date(S.gedruckt.zeit).toLocaleString('de-DE')}</p>` : ''}
-        <label class="check"><input type="checkbox" id="mitName" checked> Namen als Text auf den Zettel drucken (zum Austeilen; nicht im QR)</label>
+        <label class="check"><input type="checkbox" id="mitName" checked> Namen auf den Zettel drucken (zum Austeilen)</label>
         <button class="btn" id="drucken">Druckansicht öffnen</button>
         <p class="mute klein">Auf dem iPad: Teilen → Drucken (oder als PDF sichern).</p></div>`;
     }
@@ -246,7 +306,7 @@
   function zettelLink(s) {
     const base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'index.html';
     const slip = { v: 1, r: S.runde, t: s.t, l: S.zuteilung.map[s.t].map(id => {
-      const l = lbById(id); return { i: l.id, n: l.name || l.id, k: l.k.map(x => x.trim()) };
+      const l = lbById(id); return { i: l.id, n: l.name || lbNr(l.id), k: l.k.map(x => x.trim()) };
     }) };
     return base + '#z=' + C.encodeSlip(slip);
   }
@@ -304,14 +364,15 @@
   }
   function tScan() {
     if (!zuteilungOk()) {
-      app.innerHTML = `<h1>Abgaben scannen</h1><div class="hinweis">Erst unter „Zuteilung & Zettel“ eine gültige Zuteilung erzeugen.</div>`;
+      app.innerHTML = `<h1>Abgaben scannen</h1><div class="hinweis">Hier erscheint der Knopf „Kamera öffnen“, sobald unter
+        „Zuteilung & Zettel“ eine Zuteilung erzeugt ist.</div>`;
       return;
     }
     app.innerHTML = `<h1>Abgaben scannen</h1>${exportHinweis()}
       <div class="card scanbox">
         <video id="video" playsinline muted></video>
         <div id="meldung" class="meldung">Kamera ist aus.</div>
-        <button class="btn" id="kamera">Kamera starten</button>
+        <button class="btn" id="kamera">Kamera öffnen</button>
       </div>
       <details class="card"><summary>Code von Hand einfügen</summary>
         <textarea id="manuell" rows="2" placeholder="LB1|R1|…"></textarea>
@@ -342,7 +403,7 @@
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     } catch (e) { stream = null; return melde({ ok: false, msg: 'Kein Kamerazugriff: ' + e.message }); }
     const v = $('video'); v.srcObject = stream; await v.play();
-    $('kamera').textContent = 'Kamera stoppen';
+    $('kamera').textContent = 'Kamera schließen';
     melde({ ok: true, msg: 'Halte den Abgabe-Code in die Kamera.' });
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
     const loop = () => {
@@ -367,7 +428,7 @@
     cancelAnimationFrame(raf); raf = 0;
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
-    if ($('kamera')) { $('kamera').textContent = 'Kamera starten'; melde({ ok: true, msg: 'Kamera ist aus.' }); }
+    if ($('kamera')) { $('kamera').textContent = 'Kamera öffnen'; melde({ ok: true, msg: 'Kamera ist aus.' }); }
   }
 
   // ---------- Reiter: Lehrkraft bewertet ----------
@@ -413,9 +474,9 @@
       `<div class="krit" id="k-${bereich}-${idx}"><div class="name">${esc(name)}</div>${stufenButtons(bereich, idx, wert)}</div>`;
     app.innerHTML = `<h1>${esc(lbName(id))}</h1>
       <div class="card legende">${C.LEVELS.map(lv => `<div><b>${lv.p}:</b> ${esc(lv.text)}</div>`).join('')}</div>
-      <h2>A. Insel-Kriterien <span class="mute klein">(zählen doppelt)</span></h2>
+      <h2>A. Insel-Kriterien der Gruppe <span class="mute klein">(zählen doppelt)</span></h2>
       ${l.k.map((name, i) => name && name.trim() ? krit('island', i, name, r.island[i])
-        : `<div class="krit leer"><div class="name">Feld ${i + 1}: nicht angegeben</div>zählt automatisch 0 Punkte</div>`).join('')}
+        : `<div class="krit leer"><div class="name">Kriterium ${i + 1}: nicht angegeben</div>zählt automatisch 0 Punkte</div>`).join('')}
       <h2>B. Werbung</h2>
       ${C.WERBUNG.map((name, i) => krit('advertising', i, name, r.advertising[i])).join('')}
       <h2>C. Gestaltung</h2>
@@ -505,7 +566,7 @@
         <button class="btn ghost" id="druckRm">Rückmeldebögen drucken</button>
       </div>
       <p class="mute klein">Drucken: „Teilen → Drucken“, dort mit zwei Fingern auf die Vorschau auseinanderziehen → „als PDF sichern“.
-      Die Auswertung enthält die Gruppen mit Namen – nur dienstlich ablegen.</p>`;
+</p>`;
     $('druckAus').onclick = druckeAuswertung;
     $('druckRm').onclick = druckeRueckmeldung;
   }
@@ -560,8 +621,7 @@
     app.innerHTML = `<h1>Sichern</h1>
       <div class="card"><p>Safari kann gespeicherte Daten nach 7 Tagen ohne Nutzung löschen.
       Exportiere nach jedem Arbeitsschritt (besonders nach dem Scannen).</p>
-      <p class="mute klein">Die Datei enthält die Namen der Schüler:innen. Nur auf dem Dienstgerät bzw. im dienstlichen Speicher ablegen,
-      <b>nicht</b> im Projektordner oder auf GitHub.</p>
+      <p class="mute klein">Die Datei im dienstlichen Speicher ablegen (z. B. IServ).</p>
       <button class="btn" id="export">Als Datei exportieren (JSON)</button>
       ${S.exportiert ? `<p class="mute klein">Letzter Export: ${new Date(S.exportiert).toLocaleString('de-DE')}</p>` : ''}</div>
       <div class="card"><p>Datei wieder einlesen (ersetzt alles auf diesem Gerät):</p>
@@ -601,5 +661,13 @@
     };
   }
 
-  show(S.students.length ? 'zuteilung' : 'lapbooks');
+  // Start: im Safari-Tab zuerst die Installations-Anleitung (abwählbar)
+  const startTab = S.students.length ? 'zuteilung' : 'anleitung';
+  let ohneInstall = false; try { ohneInstall = localStorage.getItem('lb_lehrer_ohne_install') === '1'; } catch (e) {}
+  if (!window.LBPwa.istInstalliert() && !ohneInstall) {
+    window.LBPwa.installAnleitung(app, { lehrer: true, weiter: () => {
+      try { localStorage.setItem('lb_lehrer_ohne_install', '1'); } catch (e) {}
+      show(startTab);
+    } });
+  } else show(startTab);
 })();

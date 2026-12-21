@@ -1,0 +1,14 @@
+{
+  "name": "Lapbook-Bewertung – Lehrkraft",
+  "short_name": "Lapbook Lehrkraft",
+  "start_url": "lehrer.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "lang": "de",
+  "icons": [
+    { "src": "icon-lehrer-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-lehrer-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

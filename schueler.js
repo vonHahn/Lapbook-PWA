@@ -12,7 +12,13 @@
   // ---------- Laden ----------
   function start() {
     const m = /[#&]z=([A-Za-z0-9_-]+)/.exec(location.hash);
-    if (!m) return screenOhneZettel();
+    if (!m) {
+      // Ohne Zettel und nicht vom Home-Bildschirm: zuerst die Installations-Anleitung
+      let ohne = false; try { ohne = sessionStorage.getItem('lb_ohne_install') === '1'; } catch (e) {}
+      if (!window.LBPwa.istInstalliert() && !ohne)
+        return window.LBPwa.installAnleitung(app, { weiter: () => { try { sessionStorage.setItem('lb_ohne_install', '1'); } catch (e) {} screenOhneZettel(); } });
+      return screenOhneZettel();
+    }
     try { slip = C.decodeSlip(m[1]); } catch (e) { return screenFehler(e.message); }
     key = 'lb_' + slip.r + '_' + slip.t;
     state = load() || neu();
@@ -50,14 +56,36 @@
   const progress = () => '<div class="progress">' + slip.l.map(lb => `<span class="${fertig(lb.i) ? 'done' : ''}"></span>`).join('') + '</div>';
 
   // ---------- Bildschirme ----------
+  // Kamera-Bereich zum Scannen des persönlichen Zettels (in der App selbst)
+  const kameraBox = () => `<div class="card scanbox">
+      <video id="video" playsinline muted hidden></video>
+      <div id="meldung" class="meldung" hidden></div>
+      <button class="btn wide" id="kamera">Kamera öffnen</button></div>`;
+  function kameraAn() {
+    const video = document.getElementById('video'), meld = document.getElementById('meldung'), knopf = document.getElementById('kamera');
+    const zeige = (txt, gut) => { meld.hidden = false; meld.textContent = txt; meld.className = 'meldung' + (gut === false ? ' schlecht' : ''); };
+    const sc = window.LBPwa.scanner(video, text => {
+      const m = /#.*\bz=([A-Za-z0-9_-]+)/.exec(text);
+      if (!m) return zeige('Das ist kein Bewertungs-Zettel. Halte deinen persönlichen Zettel in die Kamera.', false);
+      sc.stop(); location.hash = 'z=' + m[1];   // löst Neuladen mit dem Zettel aus
+    });
+    knopf.onclick = async () => {
+      if (sc.laeuft()) { sc.stop(); video.hidden = true; knopf.textContent = 'Kamera öffnen'; meld.hidden = true; return; }
+      try { await sc.start(); video.hidden = false; knopf.textContent = 'Kamera schließen'; zeige('Halte deinen Zettel mit dem QR-Code in die Kamera.'); }
+      catch (e) { zeige('Kein Kamerazugriff: ' + e.message + '. Du kannst den Zettel auch mit der Kamera-App scannen.', false); }
+    };
+  }
   function screenOhneZettel() {
     app.innerHTML = `<h1>Lapbook-Bewertung</h1>
-      <div class="card"><p>Scanne deinen <b>persönlichen Zettel</b> mit der Kamera-App des iPads.
-      Dann öffnet sich hier deine Bewertung.</p></div>`;
+      <p>Scanne deinen <b>persönlichen Zettel</b>. Dann öffnet sich hier deine Bewertung.</p>
+      ${kameraBox()}`;
+    kameraAn();
   }
   function screenFehler(msg) {
     app.innerHTML = `<h1>Das hat nicht geklappt</h1>
-      <div class="hinweis">${esc(msg)}. Bitte scanne deinen Zettel noch einmal oder frag deine Lehrkraft.</div>`;
+      <div class="hinweis">${esc(msg)}. Bitte scanne deinen Zettel noch einmal oder frag deine Lehrkraft.</div>
+      ${kameraBox()}`;
+    kameraAn();
   }
 
   function screenUebersicht() {
@@ -98,7 +126,7 @@
       <h2>A. Insel-Kriterien</h2>
       <p class="mute">Die Kriterien, die die Gruppe in ihrem Lapbook erklärt.</p>
       ${lb.k.map((name, i) => name ? krit('island', i, name, r.island[i])
-        : `<div class="krit leer"><div class="name">Feld ${i + 1}: nicht angegeben</div>zählt automatisch 0 Punkte</div>`).join('')}
+        : `<div class="krit leer"><div class="name">Kriterium ${i + 1}: nicht angegeben</div>zählt automatisch 0 Punkte</div>`).join('')}
       <h2>B. Werbung</h2>
       ${C.WERBUNG.map((name, i) => krit('advertising', i, name, r.advertising[i])).join('')}
       <h2>C. Gestaltung</h2>
